@@ -1,9 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-package CampusItem;
-
 /**
  *
  * @author along
@@ -57,6 +51,10 @@ public abstract class CampusItem {
     public abstract String toFileString();
     //Urgency level:3=HIGH,2=MEDIUM,1=LOW
     public abstract int calculateUrgency();
+    public abstract String getItemType();
+    public String toFileFormat() { return toFileString(); }
+    public String getDisplayDetails() { return getDisplayInfo(); }
+    public int getUrgencyScore() { return calculateUrgency(); }
 
     //Claim this item
     public void claim(String userId) throws ItemClaimException {

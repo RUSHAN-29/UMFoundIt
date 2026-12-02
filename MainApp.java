@@ -1,3 +1,4 @@
+// Author: Dhanesh Varmman Peragas (26005500)
 import java.io.IOException;
 import java.util.Scanner;
 
@@ -40,11 +41,10 @@ public class MainApp {
     private static void runConsoleMenu(Scanner scanner, ItemManager manager, AIHelper ai) {
         User currentUser = null;
 
-        // --- LOGIN LOOP WITH CUSTOM EXCEPTION VALIDATION ---
         while (currentUser == null) {
             try {
                 System.out.println("\n--- UM FOUNDIT LOGIN ---");
-                System.out.print("Enter UM Matric No (8 characters, e.g. 26005500): ");
+                System.out.print("Enter UM Matric No (8 characters, e.g. 26005482): ");
                 String matric = scanner.nextLine().trim();
 
                 if (matric.isEmpty() || matric.length() != 8) {
@@ -71,7 +71,6 @@ public class MainApp {
             }
         }
 
-        // --- MAIN CONSOLE MENU LOOP ---
         boolean running = true;
         while (running) {
             System.out.println("\n================ MAIN MENU ================");
@@ -107,7 +106,7 @@ public class MainApp {
                     break;
 
                 case "5":
-                    claimItemMenu(scanner, manager);
+                    claimItemMenu(scanner, manager, currentUser);
                     break;
 
                 case "6":
@@ -117,7 +116,7 @@ public class MainApp {
                 case "7":
                     if (currentUser.getRole().equalsIgnoreCase("ADMIN")) {
                         try {
-                            FileHandler.exportReport(manager.getItems(), manager.getItemCount());
+                            FileHandler.exportReport(manager);
                             System.out.println("Summary report exported to foundit_summary_report.txt!");
                         } catch (IOException e) {
                             System.out.println("[FILE ERROR] Could not export report: " + e.getMessage());
@@ -162,17 +161,18 @@ public class MainApp {
             String name = scanner.nextLine().trim();
             System.out.print("Description: ");
             String desc = scanner.nextLine().trim();
+            System.out.print("Category (Electronics / ID Card / Wallet / Keys / Bottle / Other): ");
+            String category = scanner.nextLine().trim();
             System.out.print("UM Zone (FCSIT / Main Library / Perdanasiswa / KK1-KK13 / UM Central / Other): ");
             String location = scanner.nextLine().trim();
-            System.out.print("Date Lost (e.g. 2026-11-29): ");
+            System.out.print("Date Lost (e.g. 2026-12-03): ");
             String date = scanner.nextLine().trim();
+            System.out.print("Contact Number (e.g. 012-3456789): ");
+            String contact = scanner.nextLine().trim();
 
-            if (name.isEmpty() || desc.isEmpty() || location.isEmpty() || date.isEmpty()) {
+            if (name.isEmpty() || desc.isEmpty() || category.isEmpty() || location.isEmpty() || date.isEmpty() || contact.isEmpty()) {
                 throw new InvalidInputException("All fields are required when reporting a lost item.");
             }
-
-            System.out.print("Is this a high-value item? (true/false): ");
-            boolean isHighValue = Boolean.parseBoolean(scanner.nextLine().trim());
 
             System.out.print("Reward Amount in RM (enter 0 if none): ");
             double reward = Double.parseDouble(scanner.nextLine().trim());
@@ -181,8 +181,8 @@ public class MainApp {
             }
 
             String id = manager.generateNextItemId();
-            LostItem lost = new LostItem(id, name, desc, location, date,
-                    currentUser.getMatricNo(), "OPEN", isHighValue, reward);
+            LostItem lost = new LostItem(id, name, desc, category, location, date,
+                    currentUser.getMatricNo(), contact, reward);
 
             manager.addItem(lost);
             FileHandler.saveItems(manager.getItems(), manager.getItemCount());
@@ -203,20 +203,22 @@ public class MainApp {
             String name = scanner.nextLine().trim();
             System.out.print("Description: ");
             String desc = scanner.nextLine().trim();
+            System.out.print("Category (Electronics / ID Card / Wallet / Keys / Bottle / Other): ");
+            String category = scanner.nextLine().trim();
             System.out.print("UM Zone (FCSIT / Main Library / Perdanasiswa / KK1-KK13 / UM Central / Other): ");
             String location = scanner.nextLine().trim();
-            System.out.print("Date Found (e.g. 2026-11-29): ");
+            System.out.print("Date Found (e.g. 2026-12-03): ");
             String date = scanner.nextLine().trim();
             System.out.print("Drop-off Counter (e.g. FCSIT Office / Library Security / With Finder): ");
             String counter = scanner.nextLine().trim();
 
-            if (name.isEmpty() || desc.isEmpty() || location.isEmpty() || date.isEmpty() || counter.isEmpty()) {
+            if (name.isEmpty() || desc.isEmpty() || category.isEmpty() || location.isEmpty() || date.isEmpty() || counter.isEmpty()) {
                 throw new InvalidInputException("All fields are required when reporting a found item.");
             }
 
             String id = manager.generateNextItemId();
-            FoundItem found = new FoundItem(id, name, desc, location, date,
-                    currentUser.getMatricNo(), "OPEN", counter);
+            FoundItem found = new FoundItem(id, name, desc, category, location, date,
+                    currentUser.getMatricNo(), counter);
 
             manager.addItem(found);
             FileHandler.saveItems(manager.getItems(), manager.getItemCount());
@@ -229,11 +231,15 @@ public class MainApp {
         }
     }
 
-    private static void claimItemMenu(Scanner scanner, ItemManager manager) {
+    private static void claimItemMenu(Scanner scanner, ItemManager manager, User currentUser) {
         try {
             System.out.print("Enter Item ID to claim (e.g. ITM001): ");
             String itemId = scanner.nextLine().trim();
             manager.claimItem(itemId);
+            CampusItem claimed = manager.findItemById(itemId);
+            if (claimed != null) {
+                claimed.setClaimedBy(currentUser.getMatricNo());
+            }
             FileHandler.saveItems(manager.getItems(), manager.getItemCount());
             System.out.println("Item " + itemId + " status updated to CLAIMED!");
         } catch (ItemClaimException e) {
@@ -247,26 +253,32 @@ public class MainApp {
         System.out.print("Describe the item you lost or found: ");
         String query = scanner.nextLine().trim();
 
-        StringBuilder prompt = new StringBuilder();
-        prompt.append("Match this campus lost/found query: \"").append(query).append("\"\n");
-        prompt.append("Rank the best matching open items from this list:\n");
-
         CampusItem[] items = manager.getItems();
         int count = manager.getItemCount();
+        String[] itemDetails = new String[count];
+        int openCount = 0;
+
+        String prompt = "Match this campus lost/found query: \"" + query + "\"\n"
+                + "Rank the best matching open items from this list:\n";
+
         for (int i = 0; i < count; i++) {
-            if (items[i].getStatus().equalsIgnoreCase("OPEN")) {
-                prompt.append("- ").append(items[i].getDisplayDetails()).append("\n");
+            if (items[i] != null && items[i].getStatus().equalsIgnoreCase("OPEN")) {
+                String line = items[i].getItemId() + " | " + items[i].getItemName()
+                        + " | " + items[i].getDescription() + " (" + items[i].getLocation() + ")";
+                itemDetails[openCount] = line;
+                openCount++;
+                prompt = prompt + "- " + line + "\n";
             }
         }
 
         try {
-            String response = ai.ask(prompt.toString());
+            String response = ai.ask(prompt);
             System.out.println("\n--- AI SMART MATCHER RESULTS ---");
             System.out.println(response);
         } catch (AIServiceException e) {
             System.out.println("\n[AI SERVICE WARNING] " + e.getMessage());
             System.out.println("Switching to offline keyword matcher...");
-            System.out.println(ai.offlineFallback(query, manager.getItems(), manager.getItemCount()));
+            System.out.println(ai.offlineFallback(query, itemDetails, openCount));
         }
     }
 }

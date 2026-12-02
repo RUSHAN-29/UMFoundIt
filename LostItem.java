@@ -1,9 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-package LostItem;
-
 /**
  *
  * @author along
@@ -61,4 +55,6 @@ public class LostItem extends CampusItem{
     public void setReward(double reward){
         this.reward = reward;
     }
+    @Override
+    public String getItemType() { return "LOST"; }
 }

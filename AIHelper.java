@@ -1,12 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-/**
- *
- * @author Rushan
- */
+// Author: Rushan A/L Periannan (26005482)
 import java.io.File;
 import java.io.FileWriter;
 import java.io.InputStream;
@@ -59,7 +51,7 @@ public class AIHelper {
     public String ask(String prompt) throws AIServiceException {
         loadConfig();
 
-        if (apiKey.isEmpty() || apiKey.equals("paste_your_ilmu_api_key_here")) {
+        if (apiKey.isEmpty() || apiKey.equalsIgnoreCase("PASTE_YOUR_ILMU_API_KEY_HERE")) {
             throw new AIServiceException("API key is missing in config.txt");
         }
 
