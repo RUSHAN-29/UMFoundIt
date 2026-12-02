@@ -1,0 +1,3 @@
+API_KEY=PASTE_YOUR_ILMU_API_KEY_HERE
+API_URL=https://api.ilmu.ai/v1/chat/completions
+MODEL=ilmu-glm-5.3
