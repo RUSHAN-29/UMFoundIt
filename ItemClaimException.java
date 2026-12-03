@@ -1,6 +1,6 @@
 /**
  *
- * @author along
+ * @author Zhang Zheng (25007525)
  */
 //Thrown when an item cannot be claimed
 //because it is already claimed or the user ID is invalid

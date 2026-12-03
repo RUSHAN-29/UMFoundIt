@@ -1,3 +1,4 @@
+// Author: Dhanesh Varmman Peragas (26005500)
 public class User {
     private String matricNo;
     private String name;

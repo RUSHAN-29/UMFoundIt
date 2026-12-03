@@ -1,6 +1,6 @@
 /**
  *
- * @author along
+ * @author Zhang Zheng (25007525)
  */
 //Abstract superclass for all lost and found items on campus
 public abstract class CampusItem {

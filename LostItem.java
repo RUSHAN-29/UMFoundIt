@@ -1,6 +1,6 @@
 /**
  *
- * @author along
+ * @author Zhang Zheng (25007525)
  */
 //An item that a user has lost
 public class LostItem extends CampusItem{
